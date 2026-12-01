@@ -4,7 +4,9 @@ AAI-521 Team 2 will detect and track cars in recorded video. The notebook will r
 
 ## Planned notebook
 
-Open [traffic-detection draft.ipynb](traffic-detection%20draft.ipynb) for shared setup and team sections. Section 3 implements detection, tracking and counting through [crossings.py](crossings.py). Data preparation, color classification and evaluation still have unfinished cells.
+Open [Traffic_Detection_Merged.ipynb](Traffic_Detection_Merged.ipynb) for the combined workflow and saved preliminary results. It embeds the tracking implementation and includes data preparation, RGB and Cosmos color classification, and manual-tally evaluation. The [draft notebook](traffic-detection%20draft.ipynb) remains an earlier starter.
+
+The [detection, tracking and counting report section](reports/detection_tracking_counting.md) documents Obinna's method, saved counts and validation limits. The saved evaluation reports 43 automated crossings and 45 manual crossings in the selected interval. Timestamp matching is ambiguous, so event-level metrics require visual review. The annotated video and detailed run artifacts must be retained by the team for that review.
 
 1. Open the video in Colab, preview a frame, and place a counting line across the road.
 2. Detect cars with YOLO and follow each car across frames with a tracker.
@@ -70,6 +72,8 @@ These are planned project outputs. The first milestone is a manually labeled cli
 | Evaluation and reporting sections | Juan Norena | Write the corresponding notebook section, report text and slides. |
 
 ## Change log
+
+- 2026-12-01: Added the detection, tracking and counting report section with source-linked preliminary results, the manual interval boundary and remaining validation limits. Updated the notebook entry point to the combined workflow.
 
 - 2026-11-27: Implemented first-crossing detection with YOLO and ByteTrack, annotated video and CSV exports, per-track crops, independent run folders, notebook integration and five regression tests. Documented Databricks setup and the pending team-footage validation.
 
