@@ -1,0 +1,11 @@
+# Python packages for Traffic_Detection_Merged.ipynb and crossings.py.
+# Install a PyTorch build that matches your hardware first (Colab provides one).
+transformers==4.57.3
+accelerate
+ultralytics>=8.3,<9
+lap>=0.5.12
+numpy>=1.26
+pillow>=10
+matplotlib>=3.8
+huggingface_hub
+opencv-python
