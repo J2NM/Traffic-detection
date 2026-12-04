@@ -1,6 +1,6 @@
 # Traffic counting and car color from one roadside camera
 
-AAI-521 Applied Computer Vision · Team 2 · Tushar Kummar, Obinna Edeh, Juan Norena
+AAI-521 Applied Computer Vision · Team 2 · Tushar Kumar, Obinna Edeh, Juan Norena
 
 Counting traffic from video usually means a person replaying the footage and marking every car. This project asks whether a camera pipeline can produce that count, plus one category a reviewer can check by eye, body color, closely enough to agree with an independent manual tally.
 
@@ -60,7 +60,7 @@ Results hold for one clip, one camera view and one counting line. The split is a
 
 | Member | Contribution |
 | --- | --- |
-| Tushar Kummar | Footage, metadata and split; color labels; RGB baseline and Cosmos Reason 2 classification; data and color sections |
+| Tushar Kumar | Footage, metadata and split; color labels; RGB baseline and Cosmos Reason 2 classification; data and color sections |
 | Obinna Edeh | YOLO11n detection, ByteTrack tracking, first-crossing counter, run exports and regression tests (PR #8); detection section |
 | Juan Norena | Repository setup; independent manual tally; event matching, evaluation tables and charts; merged notebook (PR #9); evaluation section |
 
@@ -68,7 +68,7 @@ Keep videos, model weights and generated outputs out of version control.
 
 ## Change log
 
-- 2026-12-03: Rewrote the README for final submission: results, repository layout, setup, video source, reproduction steps and team contributions. Updated the merged notebook status to the evaluated run and embedded the reformatted tracker. Reformatted `crossings.py` and `test_crossings.py` to PEP 8 with no behavior change (five tests pass). Added `requirements.txt`. Removed the committed `yolo11n.pt`; Ultralytics downloads the weights on first use.
+- 2026-12-03: Corrected the spelling of Tushar Kumar in the README and notebooks. Rewrote the README for final submission: results, repository layout, setup, video source, reproduction steps and team contributions. Updated the merged notebook status to the evaluated run and embedded the reformatted tracker. Reformatted `crossings.py` and `test_crossings.py` to PEP 8 with no behavior change (five tests pass). Added `requirements.txt`. Removed the committed `yolo11n.pt`; Ultralytics downloads the weights on first use.
 
 - 2026-12-01: Added the detection, tracking and counting report section with source-linked preliminary results, the manual interval boundary and remaining validation limits. Updated the notebook entry point to the combined workflow.
 
