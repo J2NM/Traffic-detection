@@ -1,77 +1,74 @@
-# Vehicle detection, tracking and counting in video
+# Traffic counting and car color from one roadside camera
 
-AAI-521 Team 2 will detect and track cars in recorded video. The notebook will report how many cars cross a designated line and break that total down by category. The first breakdown will be by body color. Vehicle type is a possible future extension. We will compare both the overall count and the category counts with an independent human tally.
+AAI-521 Applied Computer Vision · Team 2 · Tushar Kumar, Obinna Edeh, Juan Norena
 
-## Planned notebook
+Counting traffic from video usually means a person replaying the footage and marking every car. This project asks whether a camera pipeline can produce that count, plus one category a reviewer can check by eye, body color, closely enough to agree with an independent manual tally.
 
-Open [Traffic_Detection_Merged.ipynb](Traffic_Detection_Merged.ipynb) for the combined workflow and saved preliminary results. It embeds the tracking implementation and includes data preparation, RGB and Cosmos color classification, and manual-tally evaluation. The [draft notebook](traffic-detection%20draft.ipynb) remains an earlier starter.
+**Research question:** How closely do automated counts of passing cars, overall and by color, agree with an independent manual tally?
 
-The [detection, tracking and counting report section](reports/detection_tracking_counting.md) documents Obinna's method, saved counts and validation limits. The saved evaluation reports 43 automated crossings and 45 manual crossings in the selected interval. Timestamp matching is ambiguous, so event-level metrics require visual review. The annotated video and detailed run artifacts must be retained by the team for that review.
+## Results
 
-1. Open the video in Colab, preview a frame, and place a counting line across the road.
-2. Detect cars with YOLO and follow each car across frames with a tracker.
-3. Record each track at its first line crossing. Give Cosmos Reason 2 cropped views of the car to estimate its body color. Use **uncertain** when the color is unclear.
-4. Export an annotated video, a CSV with one row per crossing, and a summary showing the overall count and counts by color.
+Saved outputs of [Traffic_Detection_Merged.ipynb](Traffic_Detection_Merged.ipynb), evaluation interval 105.31 to 150.45 s (last 30% of the clip).
 
-## Run detection, tracking and counting
+| Measure | Result |
+| --- | ---: |
+| Manual count | 45 |
+| Automated count | 43 |
+| Signed count difference | -2 cars |
+| Relative count error | 4.44% |
+| Automated count over the full clip | 138 |
+| Precision / recall / F1 (provisional) | 100% / 95.56% / 97.73% |
+| RGB baseline color accuracy | 37.21% (16 of 43) |
+| Cosmos Reason 2 color accuracy | 67.44% (29 of 43) |
 
-Keep `crossings.py` alongside the notebook in Colab or a Databricks workspace folder. Install `ultralytics>=8.3,<9` and `lap>=0.5.12` with `%pip`. Section 3 can run independently of the Hugging Face and Cosmos setup. In Databricks, use a readable local path or `/Volumes/...` path for the input video and a writable output directory.
+Event-level metrics pair automated and manual crossings by time within 3 s. The evaluation flags ambiguous pairs, so these figures stay provisional until the pairs are checked against the annotated video. Cosmos labels most red cars gray (7 of 9). Details: [detection, tracking and counting report section](reports/detection_tracking_counting.md).
 
-Set `video_path` and `line_endpoints` in section 3 after inspecting a full-resolution frame. Endpoints are two `(x, y)` pixel coordinates inside the frame. Run the cell to load YOLO11n, track cars with ByteTrack and count each track's first crossing in either direction. The first model run downloads weights. CPU execution is supported. A GPU can reduce processing time.
+## Repository layout
 
-The counter uses the bottom-center of the detection box, a three-pixel line margin and a maximum gap of 30 frames between stable observations. The movement must intersect the finite line segment. Adjust these settings on the development clip before evaluating the held-out clip. Track ID changes can cause missed or repeated counts. Timestamps assume constant frame rate and start at zero for each clip.
+| Path | Contents |
+| --- | --- |
+| `Traffic_Detection_Merged.ipynb` | Final notebook: setup, data preparation and split, detection and tracking, color classification, evaluation, with saved outputs |
+| `crossings.py` | Detection, tracking and first-crossing counter (also embedded in the notebook) |
+| `test_crossings.py` | Five regression tests for crossing geometry and run exports |
+| `manual_tally_105_150.csv` | Independent manual tally: `manual_id`, `time_seconds`, `color` |
+| `reports/` | Report sections |
+| `requirements.txt` | Python packages |
+| `traffic-detection draft.ipynb` | Earlier starter notebook, kept for history |
 
-Each call creates a unique folder containing `annotated.mp4`, `crossings.csv`, `crops/` and `summary.json`. The summary records the total, processed frames and settings and is written only after processing succeeds. Verify the processed frame count against the input duration because a truncated video can stop decoding early. Failed runs can leave partial folders without a summary.
+## Method
 
-The function returns `(crossings, annotated_path)`. Each record contains `track_id`, `time_seconds` and `crop_paths`. In the CSV, `crop_paths` is a JSON list. Resolve paths relative to the run folder and share that entire folder. Up to three recent crops accompany each crossing. Join Tushar's color labels by track ID within the same run. Juan can match the crossing timestamps to his manual tally.
+1. **Data and split** (Tushar). One fixed roadside clip, 1920 × 1080, about 29.97 fps, 4,509 frames, 150.45 s. Frames 0 to 2,704 are for development, 2,705 to 3,155 are a gap, and 3,156 to 4,508 are for evaluation. All timestamps use the original video clock.
+2. **Detection and tracking** (Obinna). YOLO11n, car class only, confidence 0.25. ByteTrack keeps one ID per car across frames.
+3. **Counting** (Obinna). A car counts once, at its first crossing of the finite line from (0, 500) to (900, 500), in either direction. The bottom-center of the box is the anchor, a 3-pixel margin absorbs jitter, and anchors more than 30 frames apart cannot make a crossing. The crossing time is interpolated between the two anchors.
+4. **Color** (Tushar). Up to three recent crops per car. An RGB baseline (median of a fixed patch, nearest of seven reference paints within distance 80) is compared with Cosmos Reason 2 (`nvidia/Cosmos-Reason2-2B`). A strict majority sets the label; ties become `uncertain`; silver maps to gray.
+5. **Evaluation** (Juan). Matching first maximizes the number of automated-to-manual pairs within 3 s, then minimizes total time distance. Color plays no part in matching.
 
-Run `python -m unittest -v test_crossings` to check crossing geometry and artifact exports. The export test uses a synthetic clip and controlled detections. Team-footage accuracy and Databricks execution still require validation.
+## Run it
 
-Tracking uses the [Ultralytics tracking API](https://docs.ultralytics.com/modes/track/).
+1. Open `Traffic_Detection_Merged.ipynb` in Google Colab with a GPU runtime (needed for Cosmos; detection and the baseline run on CPU).
+2. Install packages with the first cell, or locally with `pip install -r requirements.txt` plus a PyTorch build for your machine.
+3. Place the project video at the path set in `VIDEO_PATH`. The clip is not in the repository because of its size. It is the Pexels clip [Cars on highway](https://www.pexels.com/video/cars-on-highway-854671/), and the exact file used for evaluation is shared in the team Slack as a zip. Check that the notebook reports 4,509 frames before evaluating.
+4. Set `HF_TOKEN` in Colab secrets for the Cosmos model, then run the cells in order. Each run writes a new folder under `traffic_outputs/` with `annotated.mp4`, `crossings.csv`, `crops/`, `summary.json` and the evaluation tables.
 
-## Evaluation procedure
+Run the tests with `python -m unittest -v test_crossings`. They use a synthetic clip and controlled detections, so they check the counting and export code, not detector accuracy on traffic.
 
-Reserve a clip or a separate time segment before tuning. A reviewer will log each crossing time and color independently. Match those observations to predicted crossings to report missed cars, extra counts, and color accuracy for matched cars with readable colors.
+## Limitations
+
+Results hold for one clip, one camera view and one counting line. The split is a temporal holdout inside that view, not a test on new footage. Event-level metrics depend on time-only matching. The notebook declares its settings frozen but cannot show that this happened before evaluation output was seen. The annotated video, match tables and crops from the saved run are not in the repository. Footage provenance and license terms are recorded but not yet confirmed.
 
 ## Team
 
-| Member | Responsibility |
+| Member | Contribution |
 | --- | --- |
-| Tushar Kummar | Select and load footage, document the split, define color labels and compare a simple baseline with Cosmos Reason 2. Attach a color label to each track ID. |
-| Obinna Edeh | Detect and track cars with YOLO, count first crossings and export the annotated video plus a crossing log with track IDs, timestamps and crop references. |
-| Juan Norena | Independently label the evaluation clip, compare predictions with manual counts and produce overall totals, color breakdowns and error charts. |
+| Tushar Kumar | Footage, metadata and split; color labels; RGB baseline and Cosmos Reason 2 classification; data and color sections |
+| Obinna Edeh | YOLO11n detection, ByteTrack tracking, first-crossing counter, run exports and regression tests (PR #8); detection section |
+| Juan Norena | Repository setup; independent manual tally; event matching, evaluation tables and charts; merged notebook (PR #9); evaluation section |
 
-The first milestone is to select the footage and agree on the line position and color labels. Keep videos, downloaded weights and generated outputs outside version control.
-
-## Module 4 assignment checklist
-
-This checklist follows the Team Assignment 4.1 Project Status Update Form. The separate grading rubric and point values are pending confirmation.
-
-| Form section | What Team 2 will deliver | Owner and status |
-| --- | --- | --- |
-| Team information | List all three members, designate the representative, and include the repository and shared Drive folder links. The representative submits the completed form through the Module 4 group assignment link. | Team decision pending on representative and Drive link. |
-| Project description | State the research question, input video, first-crossing rule, overall and category counts and comparison with a human tally. | Team reviews the scope documented above. |
-| Selected dataset | Record dataset name, source link, usage terms, clip count, duration, resolution, frame rate and file size. Report labeled crossings per color. | Tushar. Footage selection pending. |
-| Data provenance and prior use | Describe the camera view, known edits or crops and any preprocessing. Cite documented prior uses and identify unknowns. | Tushar. Complete after selecting footage. |
-| Feature extraction and data quality | Describe how detections become tracks and how cropped views yield one color per crossing. Explain how glare, occlusion and unreadable paint affect labels. | Obinna documents detection and tracking. Tushar documents color classification and footage quality. |
-| Responsibilities and roadblocks | Confirm individual contributions and record open decisions about footage, line placement and color labels. | All three members review before submission. |
-
-## Implementation and final deliverables
-
-These are planned project outputs. The first milestone is a manually labeled clip that everyone can use to check the notebook.
-
-| Deliverable | Owner | Task |
-| --- | --- | --- |
-| Prepared footage and dataset split | Tushar Kummar | Select the footage, load it from Drive and document the split. |
-| Color labels for tracked cars | Tushar Kummar | Define color labels, compare a simple baseline with Cosmos Reason 2 and attach one color label to each track ID. |
-| Annotated video and crossing log | Obinna Edeh | Detect and track cars with YOLO. Count each track at its first crossing and export the video and log with track IDs, timestamps and crop references. |
-| Manual tally and evaluation results | Juan Norena | Independently label the evaluation clip and compare predictions with the manual counts. |
-| Count tables and error charts | Juan Norena | Report the overall count and color breakdown, then chart counting and classification errors. |
-| Data and color classification sections | Tushar Kummar | Write the corresponding notebook section, report text and slides. |
-| Detection, tracking and counting sections | Obinna Edeh | Write the corresponding notebook section, report text and slides. |
-| Evaluation and reporting sections | Juan Norena | Write the corresponding notebook section, report text and slides. |
+Keep videos, model weights and generated outputs out of version control.
 
 ## Change log
+
+- 2026-12-03: Corrected the spelling of Tushar Kumar in the README and notebooks. Rewrote the README for final submission: results, repository layout, setup, video source, reproduction steps and team contributions. Updated the merged notebook status to the evaluated run and embedded the reformatted tracker. Reformatted `crossings.py` and `test_crossings.py` to PEP 8 with no behavior change (five tests pass). Added `requirements.txt`. Removed the committed `yolo11n.pt`; Ultralytics downloads the weights on first use.
 
 - 2026-12-01: Added the detection, tracking and counting report section with source-linked preliminary results, the manual interval boundary and remaining validation limits. Updated the notebook entry point to the combined workflow.
 
